@@ -1,5 +1,6 @@
 from queue import Queue
 from typing import Any, Dict, List
+from urllib.parse import urlencode
 
 from calibre.ebooks.metadata import check_isbn
 from calibre.ebooks.metadata.book.base import Metadata
@@ -10,16 +11,28 @@ from .parser import Parser
 
 
 class KoboMetadataImpl:
+    BASE_URL = "https://www.kobo.com/"
+
     def __init__(self, plugin):
         self.plugin = plugin
         self._fetcher = Fetcher()
         self._parser = Parser(plugin)
 
+    def _get_url_language_component(self, prefs: Dict[str, Any]) -> str:
+        language = prefs["language"]
+        if language == "all":
+            return ""
+        else:
+            return f"{language}/"
+
     def get_search_url(self, search_str: str, page_number: int, prefs: Dict[str, Any]) -> str:
-        return self._fetcher.get_search_url(search_str, page_number, prefs)
+        query = {"query": search_str, "fcmedia": "Book", "pageNumber": page_number, "fclanguages": prefs["language"]}
+        if prefs["only_light_novels"] and prefs["language"] == "ja" and prefs["country"] == "jp":
+            query["id"] = "dac63710-e136-4309-ac7f-d517e2202171"  # Kobo tag for light novels in the Japanese store
+        return f"{self.BASE_URL}{prefs['country']}/{self._get_url_language_component(prefs)}search?{urlencode(query)}"
 
     def get_kobo_url(self, kobo_id: str, prefs: Dict[str, Any]) -> str:
-        return self._fetcher.get_kobo_url(kobo_id, prefs)
+        return f"{self.BASE_URL}{prefs['country']}/{self._get_url_language_component(prefs)}search?query={kobo_id}"
 
     def identify(
         self,
@@ -98,15 +111,18 @@ class KoboMetadataImpl:
             return ""
 
         url = urls[0]
-        page, is_search = self._fetcher.get_webpage(url, timeout, log)
+        page, is_search = self._fetcher.get_html_webpage(url, timeout, prefs, log)
         if page is None or is_search:
             log.info(f"KoboMetadata::get_cover_url: Could not get url: {url}")
             return ""
 
         return self._parser.parse_book_page_for_cover(page, prefs, log)
 
-    def get_cover(self, cover_url: str, timeout: int) -> bytes:
-        return self._fetcher.get_cover(cover_url, timeout)
+    def get_cover(self, cover_url: str, timeout: int, prefs: Dict[str, Any], log: Log) -> bytes:
+        data, _ = self._fetcher.get_webpage(cover_url, timeout, prefs, log)
+        if data is None:
+            raise RuntimeError(f"Could not download the cover from {cover_url}")
+        return data
 
     def _perform_isbn_search(
         self, isbn: str, max_matches: int, prefs: Dict[str, Any], timeout: int, log: Log
@@ -131,7 +147,7 @@ class KoboMetadataImpl:
         for url in urls:
             log.info(f"KoboMetadata::fetch_metadata: Looking up metadata with url: {url}")
             try:
-                page, is_search = self._fetcher.get_webpage(url, timeout, log)
+                page, is_search = self._fetcher.get_html_webpage(url, timeout, prefs, log)
                 if page is None or is_search:
                     log.info(f"KoboMetadata::fetch_metadata: Could not get url: {url} - skipping")
                     continue
@@ -166,7 +182,7 @@ class KoboMetadataImpl:
         url = self.get_search_url(query, 1, prefs)
         log.info(f"KoboMetadata::perform_query: Searching for book with url: {url}")
 
-        page, is_search = self._fetcher.get_webpage(url, timeout, log)
+        page, is_search = self._fetcher.get_html_webpage(url, timeout, prefs, log)
         if page is None:
             log.info(f"KoboMetadata::perform_query: Could not get url: {url}")
             return []
@@ -185,7 +201,7 @@ class KoboMetadataImpl:
         max_page_num = 4
         while len(results) < max_matches and page_num < max_page_num:
             url = self.get_search_url(query, page_num, prefs)
-            page, is_search = self._fetcher.get_webpage(url, timeout, log)
+            page, is_search = self._fetcher.get_html_webpage(url, timeout, prefs, log)
             if not page or not is_search:
                 log.error(f"KoboMetadata::perform_query: Could not get webpage: {url} - skipping this page")
                 page_num += 1

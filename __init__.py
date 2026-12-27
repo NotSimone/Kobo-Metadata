@@ -127,6 +127,23 @@ class KoboMetadata(Source):
             ("Do not falsely write Kobo ID as ISBN."),
         ),
         Option(
+            "challenge_solver",
+            "choices",
+            "none",
+            _("Challenge solver"),
+            _(
+                "Service used to get past Kobo's Cloudflare challenge. Requires FlareSolverr or Trawl running separately."
+            ),
+            choices={"none": _("None (use the browser)"), "solver": _("FlareSolverr or Trawl")},
+        ),
+        Option(
+            "challenge_solver_url",
+            "string",
+            "http://localhost:8191",
+            _("Challenge solver address"),
+            _("Address of the FlareSolverr or Trawl service, both of which use the FlareSolverr API"),
+        ),
+        Option(
             "use_author",
             "bool",
             True,
@@ -209,7 +226,7 @@ class KoboMetadata(Source):
             return
 
         try:
-            cover = self._impl.get_cover(cover_url, timeout)
+            cover = self._impl.get_cover(cover_url, timeout, self.prefs, log)
             result_queue.put((self, cover))
         except Exception as e:
             log.error(f"KoboMetadata::download_cover: Got exception while opening cover url: {e}")

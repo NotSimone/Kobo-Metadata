@@ -49,11 +49,6 @@ class Parser:
         else:
             metadata = self._parse_old_book_page(page, prefs, log)
 
-        cover_url = self.parse_book_page_for_cover(page, prefs, log)
-        identifier = metadata.isbn if metadata.isbn else metadata.identifiers.get("kobo", None)
-        if cover_url and identifier:
-            self.plugin.cache_identifier_to_cover_url(identifier, cover_url)
-
         blacklisted_title = self._check_title_blacklist(metadata.title, prefs, log)
         if blacklisted_title:
             log.info(f"KoboMetadata::parse_book_page: Hit blacklisted word(s) in the title: {blacklisted_title}")
@@ -64,6 +59,7 @@ class Parser:
             log.info(f"KoboMetadata::parse_book_page: Hit blacklisted tag(s): {blacklisted_tags}")
             return None
 
+        self.plugin.cache_cover_url(metadata.isbn, metadata.identifiers.get("kobo", None), self.parse_book_page_for_cover(page, prefs, log))
         return metadata
 
     def _parse_old_book_page(self, page: html.Element, prefs: Dict[str, Any], log: Log) -> Metadata:
@@ -230,7 +226,9 @@ class Parser:
             header_match = text_row_header.match(data, pos)
             if header_match:
                 pos = header_match.end() + int(header_match.group(2), 16)
-                text_rows[header_match.group(1).decode()] = data[header_match.end() : pos].decode("utf-8", errors="replace")
+                text_rows[header_match.group(1).decode()] = data[header_match.end() : pos].decode(
+                    "utf-8", errors="replace"
+                )
             else:
                 newline = data.find(b"\n", pos)
                 pos = len(data) if newline == -1 else newline + 1
