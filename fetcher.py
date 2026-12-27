@@ -1,5 +1,8 @@
+import logging
+import threading
 import time
-from typing import Any, Dict, Optional, Tuple
+from contextlib import contextmanager
+from typing import Any, Dict, Iterator, Optional, Tuple
 from urllib.parse import urlencode
 
 from calibre.utils.logging import Log
@@ -7,7 +10,6 @@ from lxml import html
 
 import cloudscraper
 import requests
-
 
 class Fetcher:
     BASE_URL = "https://www.kobo.com/"
@@ -39,7 +41,11 @@ class Fetcher:
                 browser={
                     "custom": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0",
                 },
-                interpreter="v8",
+                interpreter="js2py",
+                delay=5,
+                debug=True,
+                auto_refresh_on_403=False,
+                enable_stealth=True,
                 ecdhCurve="secp384r1",
             )
         return self.session

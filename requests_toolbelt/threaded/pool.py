@@ -9,16 +9,16 @@ from .._compat import queue
 class Pool(object):
     """Pool that manages the threads containing sessions.
 
-    :param job_queue:
+    :param queue:
         The queue you're expected to use to which you should add items.
-    :type job_queue: queue.Queue
+    :type queue: queue.Queue
     :param initializer:
         Function used to initialize an instance of ``session``.
     :type initializer: collections.Callable
     :param auth_generator:
         Function used to generate new auth credentials for the session.
     :type auth_generator: collections.Callable
-    :param int num_processes:
+    :param int num_process:
         Number of threads to create.
     :param session:
     :type session: requests.Session

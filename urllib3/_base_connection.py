@@ -6,7 +6,9 @@ from .util.connection import _TYPE_SOCKET_OPTIONS
 from .util.timeout import _DEFAULT_TIMEOUT, _TYPE_TIMEOUT
 from .util.url import Url
 
-_TYPE_BODY = typing.Union[bytes, typing.IO[typing.Any], typing.Iterable[bytes], str]
+_TYPE_BODY = typing.Union[
+    bytes, typing.IO[typing.Any], typing.Iterable[bytes | str], str
+]
 
 
 class ProxyConfig(typing.NamedTuple):
@@ -62,8 +64,7 @@ if typing.TYPE_CHECKING:
             socket_options: _TYPE_SOCKET_OPTIONS | None = ...,
             proxy: Url | None = None,
             proxy_config: ProxyConfig | None = None,
-        ) -> None:
-            ...
+        ) -> None: ...
 
         def set_tunnel(
             self,
@@ -71,11 +72,9 @@ if typing.TYPE_CHECKING:
             port: int | None = None,
             headers: typing.Mapping[str, str] | None = None,
             scheme: str = "http",
-        ) -> None:
-            ...
+        ) -> None: ...
 
-        def connect(self) -> None:
-            ...
+        def connect(self) -> None: ...
 
         def request(
             self,
@@ -91,14 +90,11 @@ if typing.TYPE_CHECKING:
             preload_content: bool = True,
             decode_content: bool = True,
             enforce_content_length: bool = True,
-        ) -> None:
-            ...
+        ) -> None: ...
 
-        def getresponse(self) -> BaseHTTPResponse:
-            ...
+        def getresponse(self) -> BaseHTTPResponse: ...
 
-        def close(self) -> None:
-            ...
+        def close(self) -> None: ...
 
         @property
         def is_closed(self) -> bool:
@@ -110,6 +106,10 @@ if typing.TYPE_CHECKING:
         @property
         def is_connected(self) -> bool:
             """Whether the connection is actively connected to any origin (proxy or target)"""
+
+        @property
+        def proxy_is_forwarding(self) -> bool:
+            """Whether the connection sends requests to a proxy without a CONNECT tunnel."""
 
         @property
         def has_connected_to_proxy(self) -> bool:
@@ -168,5 +168,4 @@ if typing.TYPE_CHECKING:
             cert_file: str | None = None,
             key_file: str | None = None,
             key_password: str | None = None,
-        ) -> None:
-            ...
+        ) -> None: ...

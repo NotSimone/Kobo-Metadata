@@ -21,7 +21,9 @@ To fetch the metadata of multiple books at once, select some books, right click 
 
 ## Used Open Source Software
 This uses the following open source software:
-- [cloudscraper](https://github.com/VeNoMouS/cloudscraper) ([MIT License](https://github.com/VeNoMouS/cloudscraper/blob/master/LICENSE))
-- [requests](https://github.com/psf/requests) ([Apache 2.0 License](https://github.com/psf/requests/blob/main/LICENSE))
-- [urllib3](https://github.com/urllib3/urllib3) ([MIT License](https://github.com/urllib3/urllib3/blob/main/LICENSE.txt))
-- [idna](https://github.com/kjd/idna) ([BSD-3 License](https://github.com/kjd/idna/blob/master/LICENSE.md))
+- [cloudscraper](https://github.com/VeNoMouS/cloudscraper) ([MIT License](https://github.com/VeNoMouS/cloudscraper/blob/master/LICENSE)) (v3.0.0)
+- [requests](https://github.com/psf/requests) ([Apache 2.0 License](https://github.com/psf/requests/blob/main/LICENSE)) (v2.34.2)
+- [requests_toolbelt](https://github.com/requests/toolbelt) ([Apache 2.0 License](https://github.com/requests/toolbelt/blob/main/LICENSE)) (v1.0.0)
+- [urllib3](https://github.com/urllib3/urllib3) ([MIT License](https://github.com/urllib3/urllib3/blob/main/LICENSE.txt)) (v2.8.1)
+- [idna](https://github.com/kjd/idna) ([BSD-3 License](https://github.com/kjd/idna/blob/master/LICENSE.md)) (v3.22)
+- [python-certifi](https://github.com/certifi/python-certifi) ([MPL 2.0 License](https://github.com/certifi/python-certifi/blob/master/LICENSE)) (2026.11.20)
