@@ -109,7 +109,7 @@ class Fetcher:
             log.info(f"KoboMetadata::get_webpage_from_solver: Got cookies")
 
         # Now that we have our cookies, lets give this a try
-        expires, jar, user_agent = self._solved.get(host)
+        expires, jar, user_agent = self._solved.get(host)  # ty: ignore[not-iterable]
         try:
             resp = requests.get(url, cookies=jar, headers={"User-Agent": user_agent}, timeout=timeout)
         except requests.RequestException as e:
@@ -118,6 +118,8 @@ class Fetcher:
         if not resp.ok:
             log.error(f"KoboMetadata::get_webpage_from_solver: Kobo answered {url} with HTTP {resp.status_code} after the challenge solver")
             return (None, "")
+
+        log.info(f"KoboMetadata::get_webpage_from_solver: Page fetched")
         return (resp.content, resp.url)
 
     def _solve(self, url: str, prefs: Dict[str, Any], log: Log) -> Optional[Dict[str, Any]]:
@@ -169,6 +171,7 @@ class Fetcher:
             except Exception as e:
                 log.error(f"KoboMetadata::get_webpage_from_browser: Browser raised exception: {e}")
                 return (None, "")
+        log.info(f"KoboMetadata::get_webpage_from_browser: Page fetched")
         return (response.read(), response.geturl())
 
     def _get_webpage_from_cloudscraper(self, url: str, timeout: int, log: Log) -> Tuple[Optional[bytes], str]:
@@ -177,4 +180,5 @@ class Fetcher:
         except Exception as e:
             log.error(f"KoboMetadata::get_webpage_from_cloudscraper: Got exception while opening url {url}: {e}")
             return (None, "")
+        log.info(f"KoboMetadata::get_webpage_from_cloudscraper: Page fetched")
         return (resp.content, resp.url)

@@ -116,7 +116,9 @@ class KoboMetadataImpl:
             log.info(f"KoboMetadata::get_cover_url: Could not get url: {url}")
             return ""
 
-        return self._parser.parse_book_page_for_cover(page, prefs, log)
+        cover_url = self._parser.parse_book_page_for_cover(page, prefs, log)
+        self.plugin.cache_cover_url(identifiers.get("isbn", None), identifiers.get("kobo", None), cover_url)
+        return cover_url
 
     def get_cover(self, cover_url: str, timeout: int, prefs: Dict[str, Any], log: Log) -> bytes:
         data, _ = self._fetcher.get_webpage(cover_url, timeout, prefs, log)

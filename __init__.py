@@ -1,3 +1,4 @@
+from calibre.ebooks.metadata import check_isbn
 from calibre.ebooks.metadata.sources.base import Option, Source
 
 
@@ -180,14 +181,21 @@ class KoboMetadata(Source):
             return ("isbn", isbn, self._impl.get_search_url(isbn, 1, self.prefs))
         return None
 
+    def cache_cover_url(self, isbn, kobo, cover_url):
+        if not cover_url:
+            return
+        for key in (check_isbn(isbn), kobo):
+            if key:
+                self.cache_identifier_to_cover_url(key, cover_url)
+
     def get_cached_cover_url(self, identifiers):
-        isbn = identifiers.get("isbn", None)
+        isbn = check_isbn(identifiers.get("isbn", None))
         kobo = identifiers.get("kobo", None)
 
-        if isbn is not None:
+        if isbn:
             return self.cached_identifier_to_cover_url(isbn)
 
-        if kobo is not None:
+        if kobo:
             return self.cached_identifier_to_cover_url(kobo)
 
         return None
