@@ -59,7 +59,9 @@ class Parser:
             log.info(f"KoboMetadata::parse_book_page: Hit blacklisted tag(s): {blacklisted_tags}")
             return None
 
-        self.plugin.cache_cover_url(metadata.isbn, metadata.identifiers.get("kobo", None), self.parse_book_page_for_cover(page, prefs, log))
+        self.plugin.cache_cover_url(
+            metadata.isbn, metadata.identifiers.get("kobo", None), self.parse_book_page_for_cover(page, prefs, log)
+        )
         return metadata
 
     def _parse_old_book_page(self, page: html.Element, prefs: Dict[str, Any], log: Log) -> Metadata:

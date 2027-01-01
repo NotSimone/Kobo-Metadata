@@ -12,10 +12,8 @@ from lxml import html
 import cloudscraper
 import requests
 
-# How long a FlareSolverr or Trawl service may take to get past a challenge
-SOLVER_MAX_TIMEOUT = 20
 # The page can load slowly if trackers are being blocked so enforce a timeout here
-BROWSER_TIMEOUT = 10
+BROWSER_TIMEOUT = 15
 # How many times to load a page the browser was answered with a challenge for, and how long to wait between
 BROWSER_CHALLENGE_ATTEMPTS = 3
 BROWSER_CHALLENGE_DELAY = 5
@@ -26,10 +24,8 @@ SOLVER_COOKIE_LIFETIME = 30 * 60  # seconds
 class Fetcher:
     _session: Optional[requests.Session] = None
     _browser: Any = None
-
-    def __init__(self) -> None:
-        # Cookies cleared by the challenge solver, keyed by host, with the user agent they were cleared with
-        self._solved: Dict[str, Tuple[float, requests.cookies.RequestsCookieJar, str]] = {}
+    # Cookies cleared by the challenge solver, keyed by host, with the user agent they were cleared with
+    _solved: Dict[str, Tuple[float, requests.cookies.RequestsCookieJar, str]] = {}
 
     def _get_session(self) -> requests.Session:
         if self._session is None:
@@ -56,13 +52,13 @@ class Fetcher:
             return (data, final_url)
 
         # Make sure to only try this if we don't have a challenge solver configured
-        log.info(f"KoboMetadata::get_webpage: No challenge solver configured, using the browser for {url}")
-        data, final_url = self._get_webpage_from_browser(url, timeout, log)
+        log.info(f"KoboMetadata::get_webpage: No challenge solver configured, using cloudscraper {url}")
+        data, final_url = self._get_webpage_from_cloudscraper(url, timeout, log)
         if data is not None:
             return (data, final_url)
 
-        log.warn(f"KoboMetadata::get_webpage: Browser failed, falling back to cloudscraper")
-        return self._get_webpage_from_cloudscraper(url, timeout, log)
+        log.warn(f"KoboMetadata::get_webpage: Cloudscraper failed, falling back to browser")
+        return self._get_webpage_from_browser(url, timeout, log)
 
     # Returns [lxml html element, is search result]
     def get_html_webpage(
@@ -113,10 +109,14 @@ class Fetcher:
         try:
             resp = requests.get(url, cookies=jar, headers={"User-Agent": user_agent}, timeout=timeout)
         except requests.RequestException as e:
-            log.error(f"KoboMetadata::get_webpage_from_solver: Could not fetch {url} with the challenge solver's cookies: {e}")
+            log.error(
+                f"KoboMetadata::get_webpage_from_solver: Could not fetch {url} with the challenge solver's cookies: {e}"
+            )
             return (None, "")
         if not resp.ok:
-            log.error(f"KoboMetadata::get_webpage_from_solver: Kobo answered {url} with HTTP {resp.status_code} after the challenge solver")
+            log.error(
+                f"KoboMetadata::get_webpage_from_solver: Kobo answered {url} with HTTP {resp.status_code} after the challenge solver"
+            )
             return (None, "")
 
         log.info(f"KoboMetadata::get_webpage_from_solver: Page fetched")
@@ -124,12 +124,19 @@ class Fetcher:
 
     def _solve(self, url: str, prefs: Dict[str, Any], log: Log) -> Optional[Dict[str, Any]]:
         solver_url = str(prefs.get("challenge_solver_url", "")).rstrip("/")
+        # How long a FlareSolverr or Trawl service may take to get past a challenge, in seconds
+        solver_max_timeout = int(prefs.get("challenge_solver_timeout", 20))
         log.info(f"KoboMetadata::get_webpage_from_solver: Using the challenge solver at {solver_url} for {url}")
         try:
             resp = requests.post(
                 f"{solver_url}/v1",
-                json={"cmd": "request.get", "url": url, "maxTimeout": SOLVER_MAX_TIMEOUT * 1000, "returnOnlyCookies": True},
-                timeout=SOLVER_MAX_TIMEOUT + 30,
+                json={
+                    "cmd": "request.get",
+                    "url": url,
+                    "maxTimeout": solver_max_timeout * 1000,
+                    "returnOnlyCookies": True,
+                },
+                timeout=solver_max_timeout + 30,
             )
             data = resp.json()
         except (requests.RequestException, ValueError) as e:
@@ -150,6 +157,7 @@ class Fetcher:
             from calibre.web.automate.recipes import Browser
         except ImportError:
             return (None, "")
+        log.info(f"KoboMetadata::get_webpage_from_browser: Using the browser for {url}")
         for attempt in range(BROWSER_CHALLENGE_ATTEMPTS):
             try:
                 if self._browser is None:
@@ -175,10 +183,15 @@ class Fetcher:
         return (response.read(), response.geturl())
 
     def _get_webpage_from_cloudscraper(self, url: str, timeout: int, log: Log) -> Tuple[Optional[bytes], str]:
+        log.info(f"KoboMetadata::get_webpage_from_cloudscraper: Using cloudscraper for {url}")
         try:
             resp = self._get_session().get(url, timeout=timeout)
         except Exception as e:
             log.error(f"KoboMetadata::get_webpage_from_cloudscraper: Got exception while opening url {url}: {e}")
             return (None, "")
+        if resp.status_code == 403:
+            log.warn(f"KoboMetadata::get_webpage_from_cloudscraper: Could not defeat the challenge for url {url}")
+            return (None, "")
+
         log.info(f"KoboMetadata::get_webpage_from_cloudscraper: Page fetched")
         return (resp.content, resp.url)
