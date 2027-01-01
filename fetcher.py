@@ -87,10 +87,12 @@ class Fetcher:
         self, url: str, timeout: int, prefs: Dict[str, Any], log: Log
     ) -> Tuple[Optional[bytes], str]:
         host = urlparse(url).netloc
+        # The CDN subdomains share their cookies with the main site
+        cache_key = host.removeprefix("www.").removeprefix("cdn.")
 
-        cached = self._solved.get(host)
+        cached = self._solved.get(cache_key)
         if cached is None or time.time() > cached[0]:
-            log.info(f"KoboMetadata::get_webpage_from_solver: Getting new cookies for {host}")
+            log.info(f"KoboMetadata::get_webpage_from_solver: Getting new cookies for {cache_key}")
             solution = self._solve(url, prefs, log)
             if solution is None:
                 return (None, "")
@@ -101,11 +103,11 @@ class Fetcher:
                 if cookie.get("expires", -1) > 0:
                     expires = min(expires, cookie["expires"])
             user_agent = solution.get("userAgent", "")
-            self._solved[host] = (expires, jar, user_agent)
+            self._solved[cache_key] = (expires, jar, user_agent)
             log.info(f"KoboMetadata::get_webpage_from_solver: Got cookies")
 
         # Now that we have our cookies, lets give this a try
-        expires, jar, user_agent = self._solved.get(host)  # ty: ignore[not-iterable]
+        expires, jar, user_agent = self._solved.get(cache_key)  # ty: ignore[not-iterable]
         try:
             resp = requests.get(url, cookies=jar, headers={"User-Agent": user_agent}, timeout=timeout)
         except requests.RequestException as e:
