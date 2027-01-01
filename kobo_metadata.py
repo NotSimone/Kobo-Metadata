@@ -1,3 +1,4 @@
+import threading
 from queue import Queue
 from typing import Any, Dict, List
 from urllib.parse import urlencode
@@ -6,17 +7,37 @@ from calibre.ebooks.metadata import check_isbn
 from calibre.ebooks.metadata.book.base import Metadata
 from calibre.utils.logging import Log
 
-from .fetcher import Fetcher
-from .parser import Parser
-
 
 class KoboMetadataImpl:
     BASE_URL = "https://www.kobo.com/"
 
     def __init__(self, plugin):
         self.plugin = plugin
-        self._fetcher = Fetcher()
-        self._parser = Parser(plugin)
+        self._lock = threading.Lock()
+        self.__fetcher = None
+        self.__parser = None
+
+    @property
+    def _fetcher(self):
+        if self.__fetcher is None:
+            with self._lock:
+                if self.__fetcher is None:
+                    with self.plugin:
+                        from .fetcher import Fetcher
+
+                        self.__fetcher = Fetcher()
+        return self.__fetcher
+
+    @property
+    def _parser(self):
+        if self.__parser is None:
+            with self._lock:
+                if self.__parser is None:
+                    with self.plugin:
+                        from .parser import Parser
+
+                        self.__parser = Parser(self.plugin)
+        return self.__parser
 
     def _get_url_language_component(self, prefs: Dict[str, Any]) -> str:
         language = prefs["language"]
