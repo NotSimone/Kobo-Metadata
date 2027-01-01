@@ -1,3 +1,5 @@
+import threading
+
 from calibre.ebooks.metadata import check_isbn
 from calibre.ebooks.metadata.sources.base import Option, Source
 
@@ -160,14 +162,22 @@ class KoboMetadata(Source):
         ),
     )
 
-    _impl = None
+    __impl = None
 
     def __init__(self, *args, **kwargs):
         Source.__init__(self, *args, **kwargs)
-        with self:
-            from .kobo_metadata import KoboMetadataImpl
+        self._impl_lock = threading.Lock()
 
-            self._impl = KoboMetadataImpl(self)
+    @property
+    def _impl(self):
+        if self.__impl is None:
+            with self._impl_lock:
+                if self.__impl is None:
+                    with self:
+                        from .kobo_metadata import KoboMetadataImpl
+
+                        self.__impl = KoboMetadataImpl(self)
+        return self.__impl
 
     def get_book_url(self, identifiers):
         isbn = identifiers.get("isbn", None)
