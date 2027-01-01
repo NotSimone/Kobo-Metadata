@@ -7,7 +7,7 @@ from calibre.ebooks.metadata.sources.base import Option, Source
 class KoboMetadata(Source):
     name = "Kobo Metadata"
     author = "NotSimone"
-    version = (1, 15, 1)
+    version = (1, 15, 2)
     minimum_calibre_version = (5, 0, 0)
     description = _("Downloads metadata and covers from Kobo")
 
@@ -142,7 +142,7 @@ class KoboMetadata(Source):
         Option(
             "challenge_solver_url",
             "string",
-            "http://localhost:8191",
+            "http://127.0.0.1:8191",
             _("Challenge solver address"),
             _("Address of the FlareSolverr or Trawl service, both of which use the FlareSolverr API"),
         ),
